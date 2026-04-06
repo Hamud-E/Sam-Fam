@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>FishChat 🐟</title>
+    <script src="https://cdn.jsdelivr.net/npm/appwrite@13.0.0"></script>
+    <style>
+        :root { --wa-bg: #EAE6DF; --wa-yellow: #FFEEA3; --wa-white: #FFFFFF; }
+        body { background: linear-gradient(to bottom, #00a884 120px, #d1d7db 120px); display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; font-family: sans-serif; }
+        #chat-container { width: 95%; max-width: 800px; height: 85vh; background: var(--wa-bg); display: flex; flex-direction: column; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+        #header { background: #F0F2F5; padding: 15px; font-weight: bold; border-bottom: 1px solid #ddd; }
+        #message-area { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; background-color: #e5ddd5; }
+        .msg { padding: 10px; border-radius: 8px; max-width: 70%; font-size: 14px; }
+        .sent { align-self: flex-end; background: var(--wa-yellow); }
+        .received { align-self: flex-start; background: var(--wa-white); }
+        #input-area { background: #F0F2F5; padding: 15px; display: flex; gap: 10px; }
+        input { flex: 1; padding: 12px; border-radius: 20px; border: none; outline: none; }
+        button { background: #00a884; color: white; border: none; padding: 10px 20px; border-radius: 20px; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+<div id="chat-container">
+    <div id="header">🐟 FishChat</div>
+    <div id="message-area"></div>
+    <div id="input-area">
+        <input type="text" id="msg-input" placeholder="Type a message...">
+        <button id="send-btn">Send</button>
+    </div>
+</div>
+
+<script>
+    const { Client, Databases, ID } = Appwrite;
+    const client = new Client().setEndpoint('https://cloud.appwrite.io/v1').setProject('YOUR_PROJECT_ID');
+    const databases = new Databases(client);
+
+    const myName = prompt("Enter your name:") || "Sibling";
+    const msgInput = document.getElementById('msg-input');
+
+    async function sendMsg() {
+        if (msgInput.value.trim() !== "") {
+            await databases.createDocument('YOUR_DB_ID', 'YOUR_COL_ID', ID.unique(), {
+                username: myName, text: msgInput.value
+            });
+            msgInput.value = "";
+        }
+    }
+
+    client.subscribe(`databases.YOUR_DB_ID.collections.YOUR_COL_ID.documents`, res => {
+        if (res.events.includes('databases.*.collections.*.documents.*.create')) {
+            const div = document.createElement("div");
+            div.classList.add("msg", res.payload.username === myName ? "sent" : "received");
+            div.innerHTML = `<b>${res.payload.username}</b>: ${res.payload.text}`;
+            document.getElementById('message-area').appendChild(div);
+        }
+    });
+
+    document.getElementById('send-btn').onclick = sendMsg;
+</script>
+</body>
+</html>
